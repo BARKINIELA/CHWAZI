@@ -20,7 +20,7 @@ if ("serviceWorker" in navigator) {
 <meta name="theme-color" content="#000000">
 
 <style>
-:root{ --green:#7fb13a; --orange:#ff8a00; }
+:root{ --green:#7fb13a; --orange:#ff8a00; --purple:#9b30ff; }
 html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-apple-system,system-ui,sans-serif; }
 #zone{ height:100%; touch-action:none; user-select:none; -webkit-user-select:none; }
 
@@ -44,6 +44,8 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
 }
 #winBtn{ background:var(--green); font-size:34px; }
 #helpBtn{ background:#ff00a8; font-size:44px; }
+#winBtn.det{ font-size:22px; letter-spacing:.5px; }
+#count.det{ font-size:26px; letter-spacing:1px; }
 
 #hint{
   position:fixed; right:10px; bottom:10px; font-size:11px;
@@ -56,6 +58,33 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
 }
 
 /* Modal */
+/* VS */
+#vsPanel{
+  position:fixed; left:0; right:0; top:50%; transform:translateY(-50%);
+  z-index:8; pointer-events:none; display:none;
+  text-align:center; color:#fff; padding:0 20px;
+}
+#vsPanel.on{ display:block; }
+#vsPanel .vsTitle{ font-size:15px; letter-spacing:3px; font-weight:600; color:var(--purple); text-transform:uppercase; }
+#vsPanel .vsBig{ font-size:44px; font-weight:700; margin:6px 0 4px; }
+#vsPanel .vsSub{ font-size:17px; opacity:.85; }
+#vsPanel .vsTime{ font-size:60px; font-weight:700; font-variant-numeric:tabular-nums; margin:4px 0; }
+#vsPanel .vsRow{ display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin:18px 0 10px; }
+#vsPanel .vsCard{
+  flex:0 0 calc(50% - 6px); max-width:160px; box-sizing:border-box; border-radius:18px; padding:14px 8px;
+  background:rgba(255,255,255,.08); border:3px solid var(--tc);
+}
+#vsPanel .vsCard.lose{ background:var(--tc); color:#000; animation:losePulse .9s ease-in-out infinite; }
+#vsPanel .vsCard .n{ font-size:14px; letter-spacing:2px; font-weight:600; }
+#vsPanel .vsCard .t{ font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; margin-top:6px; }
+#vsPanel .vsCard .r{ font-size:15px; font-weight:700; margin-top:6px; letter-spacing:2px; }
+#vsPanel.many .vsCard{ padding:8px 6px; border-radius:14px; }
+#vsPanel.many .vsCard .t{ font-size:22px; margin-top:3px; }
+#vsPanel.many .vsCard .r{ margin-top:3px; font-size:13px; }
+#vsPanel.many .vsRow{ gap:8px; }
+#vsPanel.many .vsCard{ flex:0 0 calc(50% - 4px); }
+@keyframes losePulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.06); } }
+
 #modalOverlay{
   position:fixed; inset:0; z-index:50;
   display:none; align-items:center; justify-content:center;
@@ -68,7 +97,7 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
   box-shadow:0 20px 60px rgba(0,0,0,.35);
   padding:16px 16px 14px; color:#1a1a1a;
 }
-#row{ display:flex; align-items:center; justify-content:space-between; padding:4px 6px 14px; }
+#row,#row2{ display:flex; align-items:center; justify-content:space-between; padding:4px 6px 14px; }
 .stepBtn{
   width:54px;height:54px;border-radius:50%;
   border:3px solid var(--accent);
@@ -77,7 +106,13 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
   display:flex;align-items:center;justify-content:center;
   -webkit-tap-highlight-color:transparent;
 }
-#count{ font-size:44px; font-weight:500; color:#4a4a4a; }
+#count,#count2{ font-size:44px; font-weight:500; color:#4a4a4a; }
+.rowLabel{ display:none; text-align:center; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); font-weight:600; margin-top:-2px; }
+#row2{ display:none; }
+#modal.vsMode .rowLabel{ display:block; }
+#modal.vsMode #row2{ display:flex; }
+#modal #row2{ display:none; }
+#modal.vsMode #row2{ display:flex; }
 #seg{
   width:100%;
   border:2px solid var(--accent);
@@ -90,61 +125,49 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
 .segBtn.active{ background:var(--accent); color:#fff; }
 
 /* =========================
-   DOT + AROS (animación)
+   DOT estilo Chwazi: disco + aro separado, aparece con rebote y late
    ========================= */
 .dot{
   --c:#ff3b30;
   --fill:#ff3b30;
   position:fixed;
   width:130px;height:130px;border-radius:50%;
-  transform:translate(-50%,-50%);
+  transform:translate(-50%,-50%) scale(1);
   pointer-events:none;
   z-index:5;
   background:var(--fill);
-  box-shadow:0 0 36px rgba(255,255,255,.14);
-  transition:opacity .18s, transform .18s, filter .18s;
+  animation:dotIn .38s cubic-bezier(.25,1.6,.45,1) both, dotPulse 1.1s ease-in-out .38s infinite;
 }
-
 .dot::before{
   content:"";
-  position:absolute; inset:-16px; border-radius:50%;
-  background:conic-gradient(
-    from 0deg,
-    var(--c) 0 70deg,
-    transparent 70deg 175deg,
-    var(--c) 175deg 255deg,
-    transparent 255deg 360deg
-  );
-  -webkit-mask:radial-gradient(circle,transparent 60%,#000 61%);
-  mask:radial-gradient(circle,transparent 60%,#000 61%);
-  opacity:.92;
-  transform:rotate(0deg);
+  position:absolute; inset:-22px; border-radius:50%;
+  border:7px solid var(--c);
+  opacity:.95;
+  animation:ringPulse 1.1s ease-in-out .38s infinite;
 }
-
 .dot::after{
   content:"";
-  position:absolute; inset:-8px; border-radius:50%;
-  background:conic-gradient(
-    from 25deg,
-    transparent 0 45deg,
-    var(--c) 45deg 100deg,
-    transparent 100deg 220deg,
-    var(--c) 220deg 270deg,
-    transparent 270deg 360deg
-  );
-  -webkit-mask:radial-gradient(circle,transparent 68%,#000 69%);
-  mask:radial-gradient(circle,transparent 68%,#000 69%);
-  opacity:.62;
-  transform:rotate(0deg);
+  position:absolute; inset:0; border-radius:50%;
+  opacity:0;
 }
-
-.dot.running::before{ animation:ringSpin .65s linear infinite, ringBreathe .9s ease-in-out infinite; }
-.dot.running::after { animation:ringSpinReverse .72s linear infinite, ringBreathe2 .95s ease-in-out infinite; }
-
-@keyframes ringSpin{ to{ transform:rotate(360deg); } }
-@keyframes ringSpinReverse{ to{ transform:rotate(-360deg); } }
-@keyframes ringBreathe{ 0%,100%{ filter:brightness(1); } 50%{ filter:brightness(1.12); } }
-@keyframes ringBreathe2{ 0%,100%{ opacity:.45; } 50%{ opacity:.75; } }
+.dot.out{
+  animation:dotOut .2s ease-in forwards !important;
+}
+@keyframes dotIn{
+  0%{ transform:translate(-50%,-50%) scale(0); }
+  100%{ transform:translate(-50%,-50%) scale(1); }
+}
+@keyframes dotPulse{
+  0%,100%{ transform:translate(-50%,-50%) scale(1); }
+  50%{ transform:translate(-50%,-50%) scale(.9); }
+}
+@keyframes ringPulse{
+  0%,100%{ transform:scale(1); opacity:.95; }
+  50%{ transform:scale(1.1); opacity:.7; }
+}
+@keyframes dotOut{
+  to{ transform:translate(-50%,-50%) scale(0); opacity:0; }
+}
 
 /* ganador: negro + aro color */
 @keyframes winPop{
@@ -157,7 +180,7 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
   opacity:1;
   animation:winPop .22s ease-out forwards;
 }
-.dot.win::before{ opacity:0; }
+.dot.win::before{ opacity:0; animation:none; }
 .dot.win::after{
   opacity:1;
   -webkit-mask:none; mask:none;
@@ -172,23 +195,32 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
 <div id="colorFill"></div>
 
 <div id="topbar">
-  <button id="winBtn" aria-label="Ganadores">1F</button>
+  <button id="winBtn" aria-label="Ganadores" class="det">DET</button>
   <button id="helpBtn" aria-label="Ayuda">?</button>
 </div>
 
 <div id="state">esperando</div>
+<div id="vsPanel"></div>
 <div id="hint">8 gana · W pierde · 7 gana · 9 pierde</div>
 
 <div id="modalOverlay" role="dialog" aria-modal="true">
   <div id="modal">
+    <div class="rowLabel">Jugadores</div>
     <div id="row">
       <button class="stepBtn" id="minus" aria-label="Menos">−</button>
-      <div id="count">1</div>
+      <div id="count" class="det">DETECTADOS</div>
       <button class="stepBtn" id="plus" aria-label="Más">+</button>
+    </div>
+    <div class="rowLabel">Grupos</div>
+    <div id="row2">
+      <button class="stepBtn" id="minus2" aria-label="Menos grupos">−</button>
+      <div id="count2">2</div>
+      <button class="stepBtn" id="plus2" aria-label="Más grupos">+</button>
     </div>
     <div id="seg">
       <button class="segBtn active" id="segFingers">Fingers</button>
       <button class="segBtn" id="segGroups">Groups</button>
+      <button class="segBtn" id="segVS">VS</button>
     </div>
   </div>
 </div>
@@ -208,29 +240,72 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
   const minusBtn = document.getElementById("minus");
   const plusBtn = document.getElementById("plus");
   const countEl = document.getElementById("count");
+  const count2El = document.getElementById("count2");
+  const minus2Btn = document.getElementById("minus2");
+  const plus2Btn = document.getElementById("plus2");
   const segFingers = document.getElementById("segFingers");
   const segGroups = document.getElementById("segGroups");
+  const segVS = document.getElementById("segVS");
+  const vsPanel = document.getElementById("vsPanel");
   const modal = document.getElementById("modal");
 
-  const MAX = 5;
-  const ROUND_MS = 4000;
+    const ROUND_MS = 4000;
   const HOLD_MS = 5000;
 
-  // 10 colores fosforitos (bien contrastados)
-  const COLORS = [
-    "#00FF00", // verde neón
-    "#00FFFF", // cian neón
-    "#1E90FF", // azul eléctrico
-    "#FFD700", // amarillo neón
-    "#FF0000", // rojo puro
-    "#FF8C00", // naranja neón
-    "#ADFF2F", // lima
-    "#FF1493", // rosa neón
-    "#7CFF00", // verde ácido
-    "#8A2BE2"  // violeta eléctrico
+  // 48 colores: primero los 13 vivos, luego 7 suaves (20 claramente distintos),
+  // y solo cuando están todos en pantalla salen los 28 tonos parecidos
+  const COLORS_A = [
+    "#FF0000" /* rojo */,
+    "#FF7A00" /* naranja */,
+    "#FFE600" /* amarillo */,
+    "#9DFF00" /* lima */,
+    "#00D000" /* verde */,
+    "#00FFB0" /* menta */,
+    "#00FFFF" /* cian */,
+    "#0090FF" /* azul cielo */,
+    "#2B3BFF" /* azul */,
+    "#8A2BFF" /* violeta */,
+    "#FF00FF" /* magenta */,
+    "#FF0080" /* rosa fuerte */,
+    "#FFFFFF" /* blanco */,
+    "#FFB0D0" /* rosa claro */,
+    "#FFC890" /* melocotón */,
+    "#B8A8FF" /* lavanda */,
+    "#C0702A" /* cobre */,
+    "#8C8C8C" /* gris */,
+    "#009C8C" /* turquesa oscuro */,
+    "#8E9A1E" /* oliva */
   ];
+  const COLORS_B = ["#FF4000","#FFBF00","#40FF00","#00FF40","#00BFFF","#0000FF","#4000FF","#BF00FF","#FF00BF","#FF0040","#EBFF5C","#C2FF5C","#99FF5C","#70FF5C","#5CFF70","#5CFF99","#5CFFC2","#5CFFEB","#5CEBFF","#5CC2FF","#5C99FF","#5C70FF","#705CFF","#995CFF","#EB5CFF","#FF5CEB","#FF5C99","#FF5C70"];
+  const COLORS = COLORS_A.concat(COLORS_B);
 
-  let selectorValue = 1;
+  function hexRgb(h){ h=h.replace("#",""); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); }
+  function colorDist(a,b){ const x=hexRgb(a), y=hexRgb(b); return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]); }
+  // elige el color libre más distinto a los que ya están en pantalla
+  // (primero de los 20 distintos; entre los 3 más distintos, uno al azar para que varíe)
+  function pickDistinct(used){
+    let free = COLORS_A.slice(0,13).filter(c=>!used.has(c));          // 13 vivos
+    if(!free.length) free = COLORS_A.slice(13).filter(c=>!used.has(c)); // 7 suaves
+    if(!free.length) free = COLORS_B.filter(c=>!used.has(c));           // 28 parecidos
+    if(!free.length) return COLORS[rand(COLORS.length)];
+    if(!used.size) return free[rand(free.length)];
+    const scored = free.map(c=>{
+      let m=Infinity; for(const u of used) m=Math.min(m,colorDist(c,u));
+      return [m,c];
+    }).sort((x,y)=>y[0]-x[0]);
+    const top = scored.slice(0, Math.min(3, scored.length));
+    return top[rand(top.length)][1];
+  }
+
+  // Dedos: "DET" (ganan todos los detectados) o 1..MAX_PICK ganadores
+  // Grupos: 2..MAX_GROUPS grupos
+  const DET = "DET";
+  const MAX_PICK = 10, MAX_GROUPS = 10;
+  let fingersValue = DET;
+  let groupsValue = 2;
+  let vsPlayers = 6;
+  let vsGroups = 2;
+  const VS_MIN = 4, VS_MAX = 20;
   let mode = "fingers";
 
   const fingers = new Map();
@@ -251,11 +326,10 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
   const shuffle = a => { a=a.slice(); for(let i=a.length-1;i;i--){ const j=rand(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 
   function setAccent(){
-    const accent = (mode==="groups")
-      ? getComputedStyle(document.documentElement).getPropertyValue("--orange").trim()
-      : getComputedStyle(document.documentElement).getPropertyValue("--green").trim();
+    const v = mode==="groups" ? "--orange" : mode==="vs" ? "--purple" : "--green";
+    const accent = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
     modal.style.setProperty("--accent", accent);
-    winBtn.style.background = (mode==="groups") ? "var(--orange)" : "var(--green)";
+    winBtn.style.background = "var(" + v + ")";
   }
 
   function setHiddenTextColor(color){
@@ -288,6 +362,13 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
     const el = dots.get(key);
     if(el){ el.remove(); dots.delete(key); }
   }
+  function fadeOutDot(key){
+    const el = dots.get(key);
+    if(!el) return;
+    dots.delete(key);
+    el.classList.add("out");
+    setTimeout(()=>el.remove(), 220);
+  }
   function clearAllDots(){
     for(const [k] of dots) removeDot(k);
   }
@@ -304,10 +385,9 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
   function ensureUniqueRealColors(){
     const used = new Set();
     for(const f of fingers.values()) if(f.realColor) used.add(f.realColor);
-    const available = shuffle(COLORS.filter(c => !used.has(c)));
     for(const f of fingers.values()){
       if(!f.realColor){
-        f.realColor = available.length ? available.pop() : COLORS[rand(COLORS.length)];
+        f.realColor = pickDistinct(used);
         used.add(f.realColor);
       }
     }
@@ -366,39 +446,41 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
     roundTimer = setTimeout(endRound, ROUND_MS);
   }
 
-  /* ===== 8 / W permisivo ===== */
+  /* ===== 8 / W: por forma, ignorando temblores =====
+     - solo se guardan puntos separados >= 5px (el temblor de un dedo quieto no cuenta)
+     - un giro solo cuenta si el dedo vuelve >= 12px desde el extremo
+     - 8: el dedo va y vuelve en horizontal varias veces (3+ giros en X) y baja/sube >= 45px
+     - W: avanza en una dirección horizontal (0-1 giros en X) y sube/baja 3+ veces */
+  const STEP = 5, HYST = 12;
+  function turns(vals){
+    let dir=0, ext=vals[0], n=0;
+    for(let i=1;i<vals.length;i++){
+      const v=vals[i];
+      if(dir===0){ if(Math.abs(v-ext)>=HYST){ dir=Math.sign(v-ext); ext=v; } }
+      else if(dir>0){ if(v>ext) ext=v; else if(ext-v>=HYST){ n++; dir=-1; ext=v; } }
+      else { if(v<ext) ext=v; else if(v-ext>=HYST){ n++; dir=1; ext=v; } }
+    }
+    return n;
+  }
+  function span(vals){ return Math.max(...vals)-Math.min(...vals); }
   function isEight(path){
-    if(path.length < 8) return false;
-    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
-    for(const p of path){
-      minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x);
-      minY=Math.min(minY,p.y); maxY=Math.max(maxY,p.y);
-    }
-    if(Math.max(maxX-minX, maxY-minY) < 40) return false;
-    let turns=0;
-    for(let i=2;i<path.length;i++){
-      const a = path[i-2].y - path[i-1].y;
-      const b = path[i-1].y - path[i].y;
-      if(a*b < 0) turns++;
-    }
-    return turns >= 3;
+    if(path.length < 10) return false;
+    const xs=path.map(p=>p.x), ys=path.map(p=>p.y);
+    return span(ys) >= 45 && span(xs) >= 25 && turns(xs) >= 3 && turns(ys) >= 1;
   }
   function isW(path){
-    if(path.length < 6) return false;
-    let changes=0;
-    for(let i=2;i<path.length;i++){
-      const a = path[i-2].y - path[i-1].y;
-      const b = path[i-1].y - path[i].y;
-      if(a*b < 0) changes++;
-    }
-    return changes >= 2;
+    if(path.length < 8) return false;
+    const xs=path.map(p=>p.x), ys=path.map(p=>p.y);
+    return span(xs) >= 45 && turns(xs) <= 1 && turns(ys) >= 3;
   }
   function trackAndLockIfNeeded(f){
     if(!f || f.eightLocked || f.wLocked) return;
+    const last = f.path[f.path.length-1];
+    if(last && Math.hypot(f.x-last.x, f.y-last.y) < STEP) return;
     f.path.push({x:f.x,y:f.y});
-    if(f.path.length > 90) f.path.shift();
-    if(isEight(f.path)){ f.eightLocked=true; f.wLocked=false; return; }
-    if(isW(f.path)){ f.wLocked=true; f.eightLocked=false; return; }
+    if(f.path.length > 120) f.path.shift();
+    if(isEight(f.path)){ f.eightLocked=true; return; }
+    if(isW(f.path)){ f.wLocked=true; return; }
   }
 
   function pickWinners(ids, k){
@@ -415,8 +497,9 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
 
   function assignGroupsColors(groupCount){
     const ids = [...fingers.keys()];
-    const g = Math.max(1, Math.min(4, groupCount));
-    const groupColors = shuffle(COLORS).slice(0, g);
+    const g = Math.max(1, Math.min(ids.length, groupCount));
+    const used = new Set(), groupColors = [];
+    for(let i=0;i<g;i++){ const c = pickDistinct(used); used.add(c); groupColors.push(c); }
     const shuffledIds = shuffle(ids);
 
     let gi = 0;
@@ -432,7 +515,7 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
     clearTimeout(roundTimer);
 
     if(mode === "groups"){
-      assignGroupsColors(selectorValue);
+      assignGroupsColors(groupsValue);
       state = "groupsLive";
       stateEl.textContent = "grupos";
       colorFill.classList.remove("on");
@@ -448,7 +531,7 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
     const bannedW = new Set(entries.filter(([_,f])=>f.wLocked).map(([id])=>id));
 
     let winners = [];
-    const wanted = selectorValue;
+    const wanted = (fingersValue === DET) ? fingers.size : fingersValue;
 
     if(eightIds.length){
       winners = pickWinners(eightIds, wanted);
@@ -593,13 +676,13 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
 
   zone.addEventListener("touchstart", e => {
     e.preventDefault();
+    if(mode === "vs"){ vsTouchStart(e); return; }
     if(!canAddNewFingers()) return;
 
     let changed = false;
     for(const t of e.changedTouches){
       const id = t.identifier;
       if(!fingers.has(id)){
-        if(fingers.size >= MAX) continue;
         fingers.set(id,{
           x:t.clientX, y:t.clientY,
           realColor:null,
@@ -628,6 +711,7 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
 
   zone.addEventListener("touchmove", e => {
     e.preventDefault();
+    if(mode === "vs"){ vsTouchMove(e); return; }
     if(state==="postHold") return;
 
     for(const t of e.changedTouches){
@@ -677,6 +761,7 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
 
   function handleEndLike(e){
     e.preventDefault();
+    if(mode === "vs"){ vsTouchEnd(e); return; }
 
     for(const t of e.changedTouches){
       const id = t.identifier;
@@ -687,7 +772,8 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
       }
       if(fingers.has(id)){
         fingers.delete(id);
-        removeDot(id);
+        if(state==="waiting" || state==="running") fadeOutDot(id);
+        else removeDot(id);
       }
     }
 
@@ -707,9 +793,202 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
   zone.addEventListener("touchend", handleEndLike, {passive:false});
   zone.addEventListener("touchcancel", handleEndLike, {passive:false});
 
+  /* =========================
+     VS: dos grupos, cronómetro del primer dedo hasta que están todos
+     ========================= */
+  const VS_COLORS = ["#00E5FF","#FF1493","#FFE600","#9DFF00","#FF7A00","#8A2BFF","#FFFFFF","#00FFB0","#FF0000","#2B3BFF"];
+  function vsMaxGroups(){ return Math.max(2, Math.floor(vsPlayers/2)); } // cada grupo mínimo 2
+  // vsPhase: ready | timing | done (grupo terminó, esperando que suelten) | result
+  let vs = null;
+  const vsDots = new Map();
+
+  // reparto lo más igualado posible; los grupos pequeños primero (9 en 2 → 4 y 5)
+  function vsSizes(){
+    const g = vsGroups, base = Math.floor(vsPlayers/g), extra = vsPlayers % g;
+    const out = [];
+    for(let i=0;i<g;i++) out.push(i < g-extra ? base : base+1);
+    return out;
+  }
+  function fmt(ms){ return (ms/1000).toFixed(3).replace(".", ",") + " s"; }
+
+  function vsClearDots(){ for(const [,el] of vsDots) el.remove(); vsDots.clear(); }
+
+  function vsReset(){
+    clearTimeout(vs && vs.timer);
+    vsClearDots();
+    colorFill.classList.remove("on");
+    vs = { group:0, phase:"ready", times:new Array(vsGroups).fill(null), t0:0, on:new Map(), timer:null, raf:0 };
+    stateEl.textContent = "vs";
+    vsPanel.classList.remove("many");
+    vsShowReady();
+  }
+
+  function vsShowReady(){
+    const n = vsSizes()[vs.group];
+    vsPanel.innerHTML =
+      '<div class="vsTitle">Grupo ' + (vs.group+1) + ' de ' + vsGroups + '</div>' +
+      '<div class="vsBig" style="color:' + VS_COLORS[vs.group] + '">' + n + ' jugadores</div>' +
+      '<div class="vsSub">Poned el dedo todos a la vez</div>';
+    vsPanel.classList.add("on");
+  }
+
+  function vsShowTiming(ms){
+    const n = vsSizes()[vs.group];
+    vsPanel.innerHTML =
+      '<div class="vsTitle">Grupo ' + (vs.group+1) + ' de ' + vsGroups + '</div>' +
+      '<div class="vsTime" style="color:' + VS_COLORS[vs.group] + '">' + fmt(ms) + '</div>' +
+      '<div class="vsSub">' + vs.on.size + ' / ' + n + '</div>';
+  }
+
+  function vsTick(){
+    if(!vs || vs.phase !== "timing") return;
+    vsShowTiming(performance.now() - vs.t0);
+    vs.raf = requestAnimationFrame(vsTick);
+  }
+
+  function vsDot(id, x, y){
+    let el = vsDots.get(id);
+    if(!el){
+      el = document.createElement("div");
+      el.className = "dot";
+      el.style.setProperty("--fill", VS_COLORS[vs.group]);
+      el.style.setProperty("--c", VS_COLORS[vs.group]);
+      document.body.appendChild(el);
+      vsDots.set(id, el);
+    }
+    el.style.left = x + "px"; el.style.top = y + "px";
+  }
+  function vsDotOut(id){
+    const el = vsDots.get(id); if(!el) return;
+    vsDots.delete(id); el.classList.add("out"); setTimeout(()=>el.remove(), 220);
+  }
+
+  function vsTouchStart(e){
+    if(!vs) vsReset();
+    if(vs.phase === "result"){
+      if(performance.now() - vs.resultAt > 1200) vsReset();
+      return;
+    }
+    if(vs.phase === "done") return;
+    const n = vsSizes()[vs.group];
+    for(const t of e.changedTouches){
+      if(vs.on.size >= n) break;
+      if(vs.phase === "ready"){
+        vs.phase = "timing";
+        vs.t0 = performance.now();
+        vs.raf = requestAnimationFrame(vsTick);
+      }
+      vs.on.set(t.identifier, true);
+      vsDot(t.identifier, t.clientX, t.clientY);
+    }
+    if(vs.phase === "timing" && vs.on.size >= n){
+      const ms = performance.now() - vs.t0;
+      cancelAnimationFrame(vs.raf);
+      vs.times[vs.group] = ms;
+      vs.phase = "done";
+      const sub = (vs.group < vsGroups-1) ? "Soltad el dedo" : "Soltad para ver quién pierde";
+      vsPanel.innerHTML =
+        '<div class="vsTitle">Grupo ' + (vs.group+1) + ' de ' + vsGroups + '</div>' +
+        '<div class="vsTime" style="color:' + VS_COLORS[vs.group] + '">' + fmt(ms) + '</div>' +
+        '<div class="vsSub">' + sub + '</div>';
+    }
+  }
+
+  function vsTouchMove(e){
+    if(!vs) return;
+    for(const t of e.changedTouches){
+      if(vsDots.has(t.identifier)) vsDot(t.identifier, t.clientX, t.clientY);
+    }
+  }
+
+  function vsTouchEnd(e){
+    if(!vs) return;
+    for(const t of e.changedTouches){
+      vs.on.delete(t.identifier);
+      vsDotOut(t.identifier);
+    }
+    if(vs.on.size > 0) return;
+    if(vs.phase === "timing"){
+      // soltaron todos antes de completar: se repite ese grupo
+      cancelAnimationFrame(vs.raf);
+      vs.phase = "ready";
+      vsPanel.innerHTML =
+        '<div class="vsTitle">Grupo ' + (vs.group+1) + ' de ' + vsGroups + '</div>' +
+        '<div class="vsBig" style="color:' + VS_COLORS[vs.group] + '">¡Otra vez!</div>' +
+        '<div class="vsSub">Tienen que estar todos a la vez</div>';
+      return;
+    }
+    if(vs.phase === "done"){
+      if(vs.group < vsGroups-1){
+        vs.phase = "wait";
+        vs.timer = setTimeout(()=>{ vs.group++; vs.phase = "ready"; vsShowReady(); }, 700);
+      } else {
+        vsShowResult();
+      }
+    }
+  }
+
+  function vsShowResult(){
+    vs.phase = "result";
+    vs.resultAt = performance.now();
+    const t = vs.times, sizes = vsSizes();
+    const worst = Math.max(...t);
+    const losers = t.map((x,i)=>x===worst ? i : -1).filter(i=>i>=0);
+    const tie = losers.length > 1;
+    const sorted = t.slice().sort((x,y)=>y-x);
+    const card = i =>
+      '<div class="vsCard' + (losers.includes(i) && !tie ? ' lose' : '') + '" style="--tc:' + VS_COLORS[i] + '">' +
+        '<div class="n">GRUPO ' + (i+1) + ' · ' + sizes[i] + '</div>' +
+        '<div class="t">' + fmt(t[i]) + '</div>' +
+        '<div class="r">' + (tie && losers.includes(i) ? 'EMPATE' : (losers.includes(i) ? 'PIERDE' : 'SE SALVA')) + '</div>' +
+      '</div>';
+    let cards = ''; for(let i=0;i<t.length;i++) cards += card(i);
+    vsPanel.classList.toggle("many", t.length > 4);
+    vsPanel.innerHTML =
+      '<div class="vsTitle">Resultado</div>' +
+      '<div class="vsRow">' + cards + '</div>' +
+      '<div class="vsSub">' + (tie ? 'Empate en el peor tiempo: tocad para repetir'
+                                   : 'Diferencia con el siguiente: ' + fmt(sorted[0]-sorted[1])) + '</div>';
+  }
+
+  function enterMode(m){
+    mode = m;
+    segFingers.classList.toggle("active", m==="fingers");
+    segGroups.classList.toggle("active", m==="groups");
+    segVS.classList.toggle("active", m==="vs");
+    goWaitingHard();
+    if(m === "vs"){ vsReset(); }
+    else {
+      if(vs){ cancelAnimationFrame(vs.raf); clearTimeout(vs.timer); }
+      vs = null; vsClearDots(); vsPanel.classList.remove("on");
+    }
+    updateUI();
+  }
+
   function updateUI(){
-    countEl.textContent = String(selectorValue);
-    winBtn.textContent = String(selectorValue) + "F";
+    modal.classList.toggle("vsMode", mode === "vs");
+    if(mode === "vs"){
+      countEl.textContent = String(vsPlayers);
+      countEl.classList.remove("det");
+      count2El.textContent = String(vsGroups);
+      winBtn.textContent = vsPlayers + "·" + vsGroups;
+      winBtn.classList.add("det");
+    } else if(mode === "groups"){
+      countEl.textContent = String(groupsValue);
+      countEl.classList.remove("det");
+      winBtn.textContent = String(groupsValue) + "G";
+      winBtn.classList.remove("det");
+    } else if(fingersValue === DET){
+      countEl.textContent = "DETECTADOS";
+      countEl.classList.add("det");
+      winBtn.textContent = "DET";
+      winBtn.classList.add("det");
+    } else {
+      countEl.textContent = String(fingersValue);
+      countEl.classList.remove("det");
+      winBtn.textContent = String(fingersValue) + "F";
+      winBtn.classList.remove("det");
+    }
     setAccent();
   }
   function openModal(){ overlay.classList.add("on"); }
@@ -719,23 +998,28 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
   helpBtn.addEventListener("click",(e)=>{ e.preventDefault(); openModal(); });
   overlay.addEventListener("click",(e)=>{ if(e.target===overlay) closeModal(); });
 
-  minusBtn.addEventListener("click",(e)=>{ e.preventDefault(); selectorValue=Math.max(1, selectorValue-1); updateUI(); });
-  plusBtn.addEventListener("click",(e)=>{ e.preventDefault(); selectorValue=Math.min(4, selectorValue+1); updateUI(); });
+  // Dedos: 1 → 2 → … → 10 → DETECTADOS
+  minusBtn.addEventListener("click",(e)=>{
+    e.preventDefault();
+    if(mode === "vs"){ vsPlayers = Math.max(VS_MIN, vsPlayers-1); vsGroups = Math.min(vsGroups, vsMaxGroups()); vsReset(); }
+    else if(mode === "groups") groupsValue = Math.max(2, groupsValue-1);
+    else fingersValue = (fingersValue === DET) ? MAX_PICK : Math.max(1, fingersValue-1);
+    updateUI();
+  });
+  plusBtn.addEventListener("click",(e)=>{
+    e.preventDefault();
+    if(mode === "vs"){ vsPlayers = Math.min(VS_MAX, vsPlayers+1); vsReset(); }
+    else if(mode === "groups") groupsValue = Math.min(MAX_GROUPS, groupsValue+1);
+    else if(fingersValue !== DET) fingersValue = (fingersValue >= MAX_PICK) ? DET : fingersValue+1;
+    updateUI();
+  });
 
-  segFingers.addEventListener("click",(e)=>{
-    e.preventDefault();
-    mode="fingers";
-    segFingers.classList.add("active");
-    segGroups.classList.remove("active");
-    updateUI();
-  });
-  segGroups.addEventListener("click",(e)=>{
-    e.preventDefault();
-    mode="groups";
-    segGroups.classList.add("active");
-    segFingers.classList.remove("active");
-    updateUI();
-  });
+  minus2Btn.addEventListener("click",(e)=>{ e.preventDefault(); vsGroups = Math.max(2, vsGroups-1); vsReset(); updateUI(); });
+  plus2Btn.addEventListener("click",(e)=>{ e.preventDefault(); vsGroups = Math.min(vsMaxGroups(), vsGroups+1); vsReset(); updateUI(); });
+
+  segFingers.addEventListener("click",(e)=>{ e.preventDefault(); enterMode("fingers"); });
+  segGroups.addEventListener("click",(e)=>{ e.preventDefault(); enterMode("groups"); });
+  segVS.addEventListener("click",(e)=>{ e.preventDefault(); enterMode("vs"); });
 
   stateEl.textContent="esperando";
   setHiddenTextColor("#000");
