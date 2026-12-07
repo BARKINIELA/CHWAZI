@@ -65,6 +65,8 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
   text-align:center; color:#fff; padding:0 20px;
 }
 #vsPanel.on{ display:block; }
+#vsPanel.onColor, #vsPanel.onColor .vsTitle, #vsPanel.onColor .vsSub{ color:#000; }
+#vsPanel.onColor .vsSub{ opacity:.75; }
 #vsPanel .vsTitle{ font-size:15px; letter-spacing:3px; font-weight:600; color:var(--purple); text-transform:uppercase; }
 #vsPanel .vsBig{ font-size:44px; font-weight:700; margin:6px 0 4px; }
 #vsPanel .vsSub{ font-size:17px; opacity:.85; }
@@ -277,7 +279,7 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
   const GROUP_COLORS = ["#FF0000","#0090FF","#FFE600","#00D000","#FF00FF","#FF7A00","#FFFFFF","#8A2BFF","#00FFFF","#FF0080",
     "#9DFF00","#2B3BFF","#00FFB0","#FFB0D0","#C0702A","#B8A8FF","#8C8C8C","#FFC890","#009C8C","#8E9A1E"];
 
-  function hexRgb(h){ h=h.replace("#",""); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); }
+  function hexRgb(h){ h=h.replace("#",""); if(h.length===3) h=h.split("").map(x=>x+x).join(""); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); }
   function colorDist(a,b){ const x=hexRgb(a), y=hexRgb(b); return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]); }
   // elige el color libre más distinto a los que ya están en pantalla
   // (primero de los 20 distintos; entre los 3 más distintos, uno al azar para que varíe)
@@ -905,11 +907,20 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
     vsShowReady();
   }
 
+  function vsGroupBg(){
+    const c = VS_COLORS[vs.group];
+    colorFill.style.background = c;
+    colorFill.classList.add("on");
+    vsPanel.classList.add("onColor");
+    setHiddenTextColor(c);          // la chuleta sigue invisible sobre el color
+  }
+
   function vsShowReady(){
+    vsGroupBg();
     const n = vsSizes()[vs.group];
     vsPanel.innerHTML =
       '<div class="vsTitle">Grupo ' + (vs.group+1) + ' de ' + vsGroups + '</div>' +
-      '<div class="vsBig" style="color:' + VS_COLORS[vs.group] + '">' + n + ' jugadores</div>' +
+      '<div class="vsBig" style="color:#000">' + n + ' jugadores</div>' +
       '<div class="vsSub">Poned el dedo todos a la vez</div>';
     vsPanel.classList.add("on");
   }
@@ -918,7 +929,7 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
     const n = vsSizes()[vs.group];
     vsPanel.innerHTML =
       '<div class="vsTitle">Grupo ' + (vs.group+1) + ' de ' + vsGroups + '</div>' +
-      '<div class="vsTime" style="color:' + VS_COLORS[vs.group] + '">' + fmt(ms) + '</div>' +
+      '<div class="vsTime" style="color:#000">' + fmt(ms) + '</div>' +
       '<div class="vsSub">' + vs.on.size + ' / ' + n + '</div>';
   }
 
@@ -933,7 +944,7 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
     if(!el){
       el = document.createElement("div");
       el.className = "dot";
-      setDotColor(el, VS_COLORS[vs.group], VS_COLORS[vs.group]);
+      setDotColor(el, "#000", "#000");
       document.body.appendChild(el);
       vsDots.set(id, el);
       animAdd(el, true);
@@ -971,7 +982,7 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
       const sub = (vs.group < vsGroups-1) ? "Soltad el dedo" : "Soltad para ver quién pierde";
       vsPanel.innerHTML =
         '<div class="vsTitle">Grupo ' + (vs.group+1) + ' de ' + vsGroups + '</div>' +
-        '<div class="vsTime" style="color:' + VS_COLORS[vs.group] + '">' + fmt(ms) + '</div>' +
+        '<div class="vsTime" style="color:#000">' + fmt(ms) + '</div>' +
         '<div class="vsSub">' + sub + '</div>';
     }
   }
@@ -996,7 +1007,7 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
       vs.phase = "ready";
       vsPanel.innerHTML =
         '<div class="vsTitle">Grupo ' + (vs.group+1) + ' de ' + vsGroups + '</div>' +
-        '<div class="vsBig" style="color:' + VS_COLORS[vs.group] + '">¡Otra vez!</div>' +
+        '<div class="vsBig" style="color:#000">¡Otra vez!</div>' +
         '<div class="vsSub">Tienen que estar todos a la vez</div>';
       return;
     }
@@ -1012,6 +1023,9 @@ html,body{ margin:0;height:100%;background:#000;overflow:hidden;font-family:-app
 
   function vsShowResult(){
     vs.phase = "result";
+    colorFill.classList.remove("on");
+    vsPanel.classList.remove("onColor");
+    setHiddenTextColor("#000");
     vs.resultAt = performance.now();
     const t = vs.times, sizes = vsSizes();
     const worst = Math.max(...t);
